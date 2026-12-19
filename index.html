@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>CareTrack: Health Management Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#F4F7F3;--card:#fff;--ink:#17302B;--mute:#5A716B;--line:#DCE5E0;--g:#2F6F5E;--gl:#E1EFE9;--warn:#B4541A;--warnbg:#FCEBDD;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A17;--card:#17261F;--ink:#E6F0EC;--mute:#9BB3AB;--line:#2A3D35;--g:#6CC3A8;--gl:#1E352D;--warn:#F0A870;--warnbg:#3A2A1C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A17;--card:#17261F;--ink:#E6F0EC;--mute:#9BB3AB;--line:#2A3D35;--g:#6CC3A8;--gl:#1E352D;--warn:#F0A870;--warnbg:#3A2A1C;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}h1 small{display:block;font-size:14px;font-weight:400;color:var(--mute);letter-spacing:0}
+.demo{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--g);border-color:var(--g);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--mute)}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em}.sub{font-size:14px;color:var(--mute)}
+.flag{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.ok{display:inline-block;background:var(--gl);color:var(--g);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+form{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}
+input,select{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:0}
+.btn{background:var(--g);color:var(--bg);border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:none;color:var(--mute);border:1px solid var(--line);font-weight:400}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:18px;padding:4px 8px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;flex-wrap:wrap}
+.item .m{flex:1;min-width:140px}.item .m b{display:block}
+.item input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
+.chat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.msg{max-width:82%;padding:10px 14px;border-radius:12px}.me{align-self:flex-end;background:var(--g);color:var(--bg)}.bot{background:var(--gl)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chips button{background:var(--gl);color:var(--g);border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.empty{color:var(--mute);padding:16px;text-align:center}
+svg text{fill:var(--mute);font-size:11px}
+</style></head><body><div class="wrap">
+<header><h1>CareTrack<small>Health management demo</small></h1><div><button class="btn ghost" id="theme">Dark mode</button> <button class="btn ghost" id="reset">Reset demo data</button></div></header>
+<div class="demo">This is a demo with fake data. Please don’t enter real health information. Everything stays in your browser. It doesn’t give medical advice.</div>
+<nav role="tablist" id="tabs"></nav><main id="view"></main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=n=>Date.now()+n*864e5,fd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'}),ft=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const uid=()=>Math.random().toString(36).slice(2,9);
+function seed(){const bp=[[126,82],[131,84],[124,80],[138,88],[129,83],[142,91],[127,81]];
+return{vitals:[...bp.map((p,i)=>({id:uid(),t:'bp',a:p[0],b:p[1],d:day(i-6)})),{id:uid(),t:'glu',a:104,d:day(-4)},{id:uid(),t:'glu',a:112,d:day(-1)},{id:uid(),t:'wt',a:71.4,d:day(-6)},{id:uid(),t:'wt',a:70.9,d:day(-1)}],
+meds:[{id:uid(),n:'Vitamin D',dose:'1000 IU',time:'Morning',taken:true},{id:uid(),n:'Blood pressure tablet',dose:'1 tablet',time:'Morning',taken:false},{id:uid(),n:'Daily multivitamin',dose:'1 tablet',time:'Evening',taken:false}],
+appts:[{id:uid(),doc:'Dr. Sara Malik (fictional)',when:day(5),note:'General check-up'},{id:uid(),doc:'Lab: routine blood work',when:day(12),note:'Fasting required'}]}}
+let S;try{S=JSON.parse(localStorage.getItem('caretrack-demo'))}catch(e){}
+if(!S||!S.vitals)S=seed();
+const save=()=>{try{localStorage.setItem('caretrack-demo',JSON.stringify(S))}catch(e){}};
+const T={bp:'Blood pressure',glu:'Glucose',wt:'Weight'},U={bp:'mmHg',glu:'mg/dL',wt:'kg'};
+const val=v=>v.t==='bp'?v.a+'/'+v.b:v.a;
+const out=v=>v.t==='bp'?(v.a>=140||v.a<90||v.b>=90):v.t==='glu'?(v.a>180||v.a<70):false;
+const latest=t=>S.vitals.filter(v=>v.t===t).sort((a,b)=>b.d-a.d)[0];
+const tabs=[['ov','Overview'],['vi','Vitals'],['me','Medications'],['ap','Appointments'],['as','Assistant']];let cur='ov';
+let chat=[{r:'bot',x:'Hi, I’m the CareTrack assistant. I can read back your records. I can’t give medical advice.'}];
+function nav(){$('#tabs').innerHTML=tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===cur}" data-k="${k}">${l}</button>`).join('')}
+function spark(){const p=S.vitals.filter(v=>v.t==='bp').sort((a,b)=>a.d-b.d).slice(-7);if(p.length<2)return'';const w=300,h=90,mn=Math.min(...p.map(x=>x.a))-6,mx=Math.max(...p.map(x=>x.a))+6;
+const pts=p.map((x,i)=>[10+i*(w-20)/(p.length-1),h-10-(x.a-mn)/(mx-mn)*(h-24)]);
+return`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Systolic blood pressure over the last readings"><polyline fill="none" stroke="var(--g)" stroke-width="3" points="${pts.map(q=>q.join(',')).join(' ')}"/>${pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="var(--g)"/>`).join('')}<text x="10" y="${h-1}">${fd(p[0].d)}</text><text x="${w-10}" y="${h-1}" text-anchor="end">${fd(p[p.length-1].d)}</text></svg>`}
+function nextAppt(){return S.appts.filter(a=>a.when>=Date.now()-36e5).sort((a,b)=>a.when-b.when)[0]}
+function render(){nav();const v=$('#view');
+if(cur==='ov'){const bp=latest('bp'),g=latest('glu'),w=latest('wt'),done=S.meds.filter(m=>m.taken).length,na=nextAppt();
+v.innerHTML=`<div class="grid">
+<div class="card"><h3>Blood pressure</h3><div class="big">${bp?val(bp):'-'}</div><div class="sub">${bp?'mmHg, '+fd(bp.d)+' ':''}${bp&&out(bp)?'<span class="flag">Outside demo range</span>':bp?'<span class="ok">In demo range</span>':''}</div></div>
+<div class="card"><h3>Glucose</h3><div class="big">${g?g.a:'-'}</div><div class="sub">${g?'mg/dL, '+fd(g.d)+' ':''}${g&&out(g)?'<span class="flag">Outside demo range</span>':g?'<span class="ok">In demo range</span>':''}</div></div>
+<div class="card"><h3>Weight</h3><div class="big">${w?w.a:'-'}</div><div class="sub">${w?'kg, '+fd(w.d):''}</div></div>
+<div class="card"><h3>Medications today</h3><div class="big">${done}/${S.meds.length}</div><div class="sub">${S.meds.length-done?S.meds.length-done+' still to take':'All taken'}</div></div>
+<div class="card"><h3>Next appointment</h3><div class="big" style="font-size:20px">${na?esc(na.doc):'None booked'}</div><div class="sub">${na?ft(na.when):''}</div></div>
+<div class="card" style="grid-column:1/-1"><h3>Systolic blood pressure, last readings</h3>${spark()||'<div class="empty">Add at least 2 readings to see a trend.</div>'}</div></div>`}
+if(cur==='vi'){const l=[...S.vitals].sort((a,b)=>b.d-a.d);
+v.innerHTML=`<form id="vf"><label>Type<select id="vt"><option value="bp">Blood pressure</option><option value="glu">Glucose</option><option value="wt">Weight</option></select></label>
+<label id="l1">Top number<input id="v1" type="number" step="any" required></label><label id="l2">Bottom number<input id="v2" type="number" step="any" required></label><button class="btn">Add reading</button></form>
+<div class="list">${l.length?l.map(x=>`<div class="item"><div class="m"><b>${T[x.t]}: ${val(x)} ${U[x.t]}</b><span class="sub">${ft(x.d)}</span></div>${out(x)?'<span class="flag">Outside demo range. Mention it to your doctor.</span>':''}<button class="x" data-del="vitals:${x.id}" aria-label="Delete reading">×</button></div>`).join(''):'<div class="empty">No readings yet. Add your first one above.</div>'}</div>`;
+const sel=()=>{const bp=$('#vt').value==='bp';$('#l2').style.display=bp?'':'none';$('#v2').required=bp;$('#l1').firstChild.textContent=bp?'Top number':'Value'};$('#vt').onchange=sel;sel();
+$('#vf').onsubmit=e=>{e.preventDefault();const t=$('#vt').value,a=+$('#v1').value,b=+$('#v2').value;S.vitals.push(t==='bp'?{id:uid(),t,a,b,d:Date.now()}:{id:uid(),t,a,d:Date.now()});save();render()}}
+if(cur==='me'){v.innerHTML=`<form id="mf"><label>Name<input id="mn" required></label><label>Dose<input id="md" required></label><label>Time<select id="mt"><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label><button class="btn">Add medication</button></form>
+<div class="list">${S.meds.length?S.meds.map(m=>`<div class="item"><input type="checkbox" data-tk="${m.id}" ${m.taken?'checked':''} aria-label="Taken today: ${esc(m.n)}"><div class="m"><b>${esc(m.n)}</b><span class="sub">${esc(m.dose)}, ${esc(m.time)}</span></div>${m.taken?'<span class="ok">Taken</span>':''}<button class="x" data-del="meds:${m.id}" aria-label="Delete medication">×</button></div>`).join(''):'<div class="empty">No medications yet.</div>'}</div>`;
+$('#mf').onsubmit=e=>{e.preventDefault();S.meds.push({id:uid(),n:$('#mn').value,dose:$('#md').value,time:$('#mt').value,taken:false});save();render()}}
+if(cur==='ap'){const l=[...S.appts].sort((a,b)=>a.when-b.when);v.innerHTML=`<form id="af"><label>With<input id="ad" required></label><label>Date and time<input id="aw" type="datetime-local" required></label><label>Note<input id="an"></label><button class="btn">Add appointment</button></form>
+<div class="list">${l.length?l.map(a=>`<div class="item"><div class="m"><b>${esc(a.doc)}</b><span class="sub">${ft(a.when)}${a.note?', '+esc(a.note):''}</span></div><button class="x" data-del="appts:${a.id}" aria-label="Delete appointment">×</button></div>`).join(''):'<div class="empty">No appointments yet.</div>'}</div>`;
+$('#af').onsubmit=e=>{e.preventDefault();S.appts.push({id:uid(),doc:$('#ad').value,when:new Date($('#aw').value).getTime(),note:$('#an').value});save();render()}}
+if(cur==='as'){v.innerHTML=`<div class="chat" id="ch" aria-live="polite">${chat.map(m=>`<div class="msg ${m.r==='me'?'me':'bot'}">${esc(m.x)}</div>`).join('')}</div>
+<div class="chips">${['My latest blood pressure','What medications are left today?','When is my next appointment?'].map(q=>`<button data-q="${q}">${q}</button>`).join('')}</div>
+<form id="cf"><label style="flex:1">Ask about your records<input id="cq" autocomplete="off" required></label><button class="btn">Send</button></form>`;
+const c=$('#ch');c.scrollTop=c.scrollHeight;$('#cf').onsubmit=e=>{e.preventDefault();ask($('#cq').value)}}}
+function reply(q){q=q.toLowerCase();
+if(/chest pain|can.?t breathe|cannot breathe|short of breath|faint|stroke|bleeding|overdose|suicid/.test(q))return'This could be an emergency. Please call your local emergency number or go to the nearest emergency room now. I can’t help with emergencies.';
+if(/pressure|bp/.test(q)){const b=latest('bp');return b?`Your latest blood pressure is ${val(b)} mmHg on ${ft(b.d)}.${out(b)?' It’s outside the range set in this demo. Please mention it to your doctor.':''}`:'You have no blood pressure readings yet.'}
+if(/glucose|sugar/.test(q)){const g=latest('glu');return g?`Your latest glucose is ${g.a} mg/dL on ${ft(g.d)}.${out(g)?' It’s outside the range set in this demo. Please mention it to your doctor.':''}`:'You have no glucose readings yet.'}
+if(/weight/.test(q)){const w=latest('wt');return w?`Your latest weight is ${w.a} kg on ${fd(w.d)}.`:'You have no weight readings yet.'}
+if(/med|pill|tablet|vitamin/.test(q)){const r=S.meds.filter(m=>!m.taken);return r.length?'Still to take today: '+r.map(m=>`${m.n} (${m.time})`).join(', ')+'.':'You’ve taken everything on your list today.'}
+if(/appoint|doctor|visit/.test(q)){const a=nextAppt();return a?`Your next appointment is ${a.doc} on ${ft(a.when)}.`:'You have no upcoming appointments.'}
+return'I can read back your blood pressure, glucose, weight, medications and appointments. For medical questions, please ask your doctor or pharmacist.'}
+function ask(q){q=q.trim();if(!q)return;chat.push({r:'me',x:q},{r:'bot',x:reply(q)});render()}
+document.addEventListener('click',e=>{const t=e.target;
+if(t.dataset.k){cur=t.dataset.k;render()}
+if(t.dataset.del){const[k,id]=t.dataset.del.split(':');S[k]=S[k].filter(x=>x.id!==id);save();render()}
+if(t.dataset.q)ask(t.dataset.q)});
+document.addEventListener('change',e=>{if(e.target.dataset.tk){S.meds.find(m=>m.id===e.target.dataset.tk).taken=e.target.checked;save();render()}});
+$('#reset').onclick=()=>{S=seed();chat=chat.slice(0,1);save();render()};
+$('#theme').onclick=()=>{const r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark';$('#theme').textContent=d?'Dark mode':'Light mode'};
+render();
+</script></body></html>
